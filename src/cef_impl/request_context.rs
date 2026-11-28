@@ -348,8 +348,12 @@ fn apply_proxy(request_context: &RequestContext, proxy_url: &url::Url) {
   value.set_dictionary(Some(&mut dict));
 
   let mut value = value;
-  if request_context.set_preference(Some(&pref_name.into()), Some(&mut value), None) != 1 {
-    log::error!("failed to apply the proxy preference to the CEF request context");
+  // CEF rejects the call outright when `error` is null.
+  let mut error = cef::CefString::from("");
+  if request_context.set_preference(Some(&pref_name.into()), Some(&mut value), Some(&mut error))
+    != 1
+  {
+    log::error!("failed to apply the proxy preference to the CEF request context: {error}");
   }
 }
 
