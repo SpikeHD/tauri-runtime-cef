@@ -75,7 +75,12 @@ pub enum PermissionKind {
   MultipleDownloads,
   WindowManagement,
   FileSystemAccess,
+  /// Local Network Access `local-network`: a request to the local (private,
+  /// e.g. RFC 1918) address space. Does not cover loopback.
   LocalNetwork,
+  /// Local Network Access `loopback-network`: a request to the loopback
+  /// address space (`127.0.0.0/8`, `::1`), e.g. a companion app on localhost.
+  LoopbackNetwork,
   Sensors,
   HandTracking,
   IdentityProvider,
@@ -111,6 +116,7 @@ impl fmt::Display for PermissionKind {
       Self::WindowManagement => f.write_str("window-management"),
       Self::FileSystemAccess => f.write_str("file-system-access"),
       Self::LocalNetwork => f.write_str("local-network"),
+      Self::LoopbackNetwork => f.write_str("loopback-network"),
       Self::Sensors => f.write_str("sensors"),
       Self::HandTracking => f.write_str("hand-tracking"),
       Self::IdentityProvider => f.write_str("identity-provider"),
@@ -681,7 +687,7 @@ pub(crate) fn prompt_kinds(mask: u32) -> Vec<PermissionKind> {
     ),
     (
       bits::CEF_PERMISSION_TYPE_LOOPBACK_NETWORK as u32,
-      PermissionKind::LocalNetwork,
+      PermissionKind::LoopbackNetwork,
     ),
   ];
   kinds_from_mask(mask, &table)
@@ -974,6 +980,15 @@ mod tests {
     assert_eq!(
       prompt_kinds(prompt::CEF_PERMISSION_TYPE_CLIPBOARD as u32),
       vec![PermissionKind::ClipboardRead]
+    );
+    assert_eq!(
+      prompt_kinds(prompt::CEF_PERMISSION_TYPE_LOCAL_NETWORK as u32),
+      vec![PermissionKind::LocalNetwork]
+    );
+    assert_eq!(
+      prompt_kinds(prompt::CEF_PERMISSION_TYPE_LOOPBACK_NETWORK as u32),
+      vec![PermissionKind::LoopbackNetwork],
+      "a policy must be able to allow loopback without allowing the local network"
     );
 
     let future_bit = 1u32 << 31;
